@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Teddy & Chaos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at center, #fff0f5 0%, #ffc2d1 100%);
+            --card-bg: rgba(255, 255, 255, 0.90);
+            --primary: #ff4d6d;
+            --text: #590d22;
+            --danger: #d00000;
+            --font-main: 'Nunito', sans-serif;
+            --font-script: 'Pacifico', cursive;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text);
+            font-family: var(--font-main);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* BACKGROUNDS */
+        #particles-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        .police-lights-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(255,0,0,0.3) 0%, rgba(0,0,255,0.3) 100%); opacity: 0; pointer-events: none; z-index: 100; transition: opacity 0.3s; }
+        .police-active { animation: flashLights 0.4s infinite alternate; opacity: 1 !important; }
+        @keyframes flashLights { 0% { background: rgba(255,0,0,0.4); } 100% { background: rgba(0,0,255,0.4); } }
+
+        /* LAYOUT SYSTEM */
+        .app-wrapper { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+
+        .page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; transform: scale(0.9) translateY(20px); pointer-events: none;
+            transition: all 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+            padding: 10px; z-index: 0;
+        }
+        .page.active { opacity: 1; transform: scale(1) translateY(0); pointer-events: auto; z-index: 10; }
+
+        /* THE GLASS CARD */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 3px solid #ffb3c1;
+            border-radius: 25px; 
+            padding: 20px;
+            width: 90%; max-width: 380px; 
+            max-height: 85vh;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(255, 77, 109, 0.2);
+            display: flex; flex-direction: column; 
+            justify-content: center; align-items: center;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        /* 3D FLIP CARD FIX */
+        .flip-container {
+            width: 90%; max-width: 380px; height: 500px;
+            perspective: 1000px;
+            position: relative;
+            z-index: 20; 
+        }
+        .flip-inner {
+            position: relative; width: 100%; height: 100%;
+            text-align: center; transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+        .flip-front, .flip-back {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            border-radius: 25px; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 20px;
+            background: var(--card-bg);
+            border: 3px solid #ffb3c1;
+            box-shadow: 0 15px 35px rgba(255, 77, 109, 0.2);
+        }
+        .flip-front { z-index: 2; transform: rotateY(0deg); pointer-events: auto; }
+        .flip-back { z-index: 1; transform: rotateY(180deg); pointer-events: none; }
+        .flipped .flip-inner { transform: rotateY(180deg); }
+        .flipped .flip-front { pointer-events: none; }
+        .flipped .flip-back { pointer-events: auto; z-index: 3; }
+
+        /* SMART IMAGE HANDLING */
+        .smart-photo-frame {
+            flex-grow: 1; 
+            width: 100%;
+            min-height: 150px; 
+            max-height: 300px;
+            position: relative;
+            margin: 10px 0;
+            border-radius: 15px;
+            border: 3px solid white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            background: #fff;
+        }
+        .smart-photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        
+        .no-scroll-card { justify-content: space-between; overflow: hidden; padding-bottom: 10px; }
+        .no-scroll-card .smart-photo-frame { flex-grow: 0; height: 40%; }
+
+        /* TYPOGRAPHY */
+        .giant-icon { font-size: 3rem; margin-bottom: 5px; }
+        .cursive-title { font-family: var(--font-script); font-size: 2rem; color: var(--primary); margin-bottom: 5px; }
+        h2 { font-weight: 900; color: var(--text); margin-bottom: 8px; font-size: 1.5rem; }
+        p { font-size: 0.95rem; line-height: 1.3; color: #800f2f; margin-bottom: 12px; }
+        .small-text { font-size: 0.8rem; opacity: 0.8; }
+        .handwritten { font-family: var(--font-script); font-size: 1.1rem; color: #d00000; }
+
+        /* BUTTONS */
+        .pink-btn {
+            background: white; color: var(--primary); border: 2px solid var(--primary);
+            padding: 12px 25px; border-radius: 50px; font-size: 1rem; font-weight: 800;
+            cursor: pointer; width: 100%; transition: 0.2s;
+            box-shadow: 0 5px 15px rgba(255, 77, 109, 0.2); margin-top: auto;
+            position: relative; z-index: 200; 
+        }
+        .pink-btn:active { transform: scale(0.95); background: var(--primary); color: white; }
+        .pink-btn.warning { border-color: #ff99ac; color: #ff0a54; }
+        .pink-btn.destruct { background: var(--danger); color: white; border: none; }
+        .small-btn { width: auto; display: inline-block; padding: 8px 20px; }
+
+        /* --- GAME 2: SLIDER --- */
+        .slider-container { width: 100%; margin: 15px 0; }
+        .img-stack { position: relative; width: 200px; height: 250px; margin: 0 auto 15px; border-radius: 15px; overflow: hidden; border: 3px solid white; }
+        .img-stack img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+        .overlay-img { opacity: 0; }
+        .slider { width: 100%; accent-color: var(--primary); }
+
+        /* --- GAME 3: SLINGSHOT --- */
+        .game-ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+        .score-board { position: absolute; top: 10px; left: 10px; background: white; padding: 8px 15px; border-radius: 20px; font-weight: 900; color: var(--primary); box-shadow: 0 4px 10px rgba(0,0,0,0.1); pointer-events: auto; }
+        .game-header { position: absolute; top: 15px; width: 100%; text-align: center; font-weight: bold; color: var(--text); font-size: 1.1rem; text-shadow: 0 2px 5px rgba(255,255,255,0.8); }
+        
+        #game-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; touch-action: none;}
+        #target-area { position: absolute; top: 100px; left: 0; width: 100%; height: 40vh; pointer-events: none; }
+        #moving-target { 
+            width: 100px; height: 100px; position: absolute; left: 50%; top: 50%; 
+            transform: translate(-50%, -50%); transition: all 0.2s ease-out; 
+        }
+        #moving-target img { width: 100%; height: 100%; border-radius: 50%; border: 3px solid white; object-fit: cover; box-shadow: 0 5px 10px rgba(0,0,0,0.2); }
+        
+        .slingshot-area { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); width: 100px; height: 100px; z-index: 50; }
+        .ammo-ball { font-size: 3rem; position: absolute; top: 0; left: 50%; transform: translateX(-50%); cursor: grab; z-index: 60; }
+        .projectile { position: absolute; font-size: 2.5rem; pointer-events: none; z-index: 55; }
+        
+        .drag-hint-box {
+            position: absolute; bottom: 20px; width: 100%; text-align: center;
+            animation: pulse 1.5s infinite;
+        }
+        .drag-hint {
+            background: rgba(0,0,0,0.6); color: white; padding: 8px 15px; 
+            border-radius: 20px; display: inline-block; font-size: 0.9rem;
+        }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* Tutorial Overlay for Slingshot */
+        #slingshot-tutorial {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.95); z-index: 100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; padding: 30px;
+        }
+
+        /* --- GAME 4: EMOJI CATCHER --- */
+        /* Make this card full height for gameplay */
+        .full-game-card { height: 90vh !important; max-height: 90vh !important; justify-content: space-between; }
+        #kiss-area { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; z-index: 50; }
+        .falling-item { position: absolute; font-size: 3.5rem; cursor: pointer; pointer-events: auto; animation: fall 2.5s linear forwards; z-index: 150; }
+        @keyframes fall { to { transform: translateY(100vh); } }
+
+        /* --- GAME 5: LOVE METER --- */
+        .heart-container { font-size: 5rem; color: #ffccd5; margin: 20px 0; transition: transform 0.1s; }
+        .heart-container .fa-heart { transition: color 0.2s; }
+        .meter-bar { width: 100%; height: 20px; background: #ffe5ec; border-radius: 10px; overflow: hidden; margin-bottom: 20px; border: 1px solid var(--primary); }
+        #love-progress { width: 0%; height: 100%; background: var(--primary); transition: width 0.1s; }
+
+        /* --- DOORS --- */
+        .door-container { display: flex; gap: 20px; justify-content: center; margin: 20px 0; }
+        .door { width: 100px; height: 150px; background: #ff8fa3; border: 4px solid #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold; color: white; cursor: pointer; box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+        .door:active { transform: scale(0.95); }
+
+        /* --- SCRATCH & RAGE --- */
+        /* Bigger scratch area */
+        .scratch-container { position: relative; width: 100%; height: 350px; border-radius: 20px; overflow: hidden; border: 4px solid white; margin: 10px 0; }
+        .secret-img { width: 100%; height: 100%; object-fit: cover; }
+        #scratch-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+        .scratch-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; background: rgba(0,0,0,0.6); padding: 10px; border-radius: 20px; pointer-events: none; }
+        textarea { width: 100%; height: 120px; border-radius: 15px; border: 2px solid var(--danger); padding: 10px; margin-bottom: 10px; font-family: inherit; font-size: 1rem; }
+
+        /* --- MODALS --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .modal-content { background: white; padding: 25px; border-radius: 25px; text-align: center; width: 85%; max-width: 320px; border: 4px solid var(--primary); animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .modal-emoji { font-size: 3rem; margin-bottom: 10px; }
+        .hidden { display: none !important; }
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* UTILS */
+        .weapon-grid { display: flex; justify-content: space-around; width: 100%; margin: 15px 0; }
+        .weapon-card { background: white; padding: 10px; border-radius: 15px; width: 30%; cursor: pointer; border: 2px solid transparent; transition: 0.2s; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .weapon-card:active { border-color: var(--primary); transform: scale(0.95); }
+        .w-icon { font-size: 2.5rem; margin-bottom: 5px; }
+
+        .shake-screen { animation: shake 0.5s; }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 10% { transform: translate(-1px, -2px) rotate(-1deg); } 20% { transform: translate(-3px, 0px) rotate(1deg); } 30% { transform: translate(3px, 2px) rotate(0deg); } 40% { transform: translate(1px, -1px) rotate(1deg); } 50% { transform: translate(-1px, 2px) rotate(-1deg); } 60% { transform: translate(-3px, 1px) rotate(0deg); } 70% { transform: translate(3px, 1px) rotate(-1deg); } 80% { transform: translate(-1px, -1px) rotate(1deg); } 90% { transform: translate(1px, 2px) rotate(0deg); } 100% { transform: translate(1px, -2px) rotate(-1deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="particles-container"></div>
+    <div class="police-lights-overlay" id="police-lights"></div>
+
+    <audio id="bg-music" loop>
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="siren-sound">
+        <source src="siren.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="custom-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-emoji">😏</div>
+            <p id="modal-text">Text goes here</p>
+            <button class="pink-btn small-btn" onclick="closeModal()">Okay</button>
+        </div>
+    </div>
+
+    <div id="simp-warning" class="modal-overlay hidden">
+        <div class="modal-content warning-theme">
+            <div class="modal-emoji">⚠️</div>
+            <h3>HOLD UP!</h3>
+            <p id="simp-text">You are about to see a photo.</p>
+            <p class="small-text">(I am not responsible if you fall in love)</p>
+            <div class="btn-group">
+                <button class="pink-btn" onclick="confirmSimp()">I'm Ready 😍</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-wrapper">
+
+        <section class="page active" id="page-1">
+            <div class="flip-container" id="intro-card">
+                <div class="flip-inner">
+                    <div class="flip-front">
+                        <div class="giant-icon">🧸</div>
+                        <h1 class="cursive-title">Happy Teddy Day</h1>
+                        <div class="smart-photo-frame">
+                            <img src="teddy.jpg" alt="Teddy Pic">
+                        </div>
+                        <p class="subtitle">A gift for you...</p>
+                        <button class="pink-btn" onclick="flipCard()">Open Gift 🎁</button>
+                    </div>
+                    <div class="flip-back">
+                        <div class="giant-icon">📸</div>
+                        <div class="smart-photo-frame">
+                            <img src="pic1.jpg" alt="My Pic">
+                        </div>
+                        <p class="subtitle">"See... I'll play the teddy cause... Dude I'm lowkey cute 😝"</p>
+                        <button class="pink-btn" onclick="attemptNext(2, 'Warning: The next photo might cause severe swooning.')">Continue ➡️</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-2">
+            <div class="glass-card">
+                <div class="memoji-placeholder" style="font-size: 4rem;">🧐</div>
+                <h2>Quick Question...</h2>
+                <p class="headline-text">Thirst trap dekhegi?</p>
+                <p class="small-text">Don't blame me if you faint.</p>
+                <button class="pink-btn warning" onclick="triggerPolice()">
+                    Bas Thirst Trap Dekhna Hai Maam Ko
+                </button>
+            </div>
+        </section>
+
+        <section class="page" id="page-3">
+            <div class="glass-card danger-zone">
+                <i class="fas fa-siren-on fa-4x blink"></i>
+                <h1>🚨 ACCESS DENIED 🚨</h1>
+                <h2>HORNY POLICE!</h2>
+                <p><strong>System Alert:</strong> Okay look, I know you're way too pretty for me. 😤</p>
+                <p class="small-text">So I need to prove I'm worthy (and you need to tolerate my annoyance).</p>
+                <p>Complete the games to proceed!</p>
+                <div class="loading-bar"><div class="progress"></div></div>
+            </div>
+        </section>
+
+        <section class="page" id="page-4">
+            <div class="glass-card red-theme">
+                <h2>Game #1: Tolerance</h2>
+                <p>Remember that annoying guy who over-explains? And that teacher who teaches you how to dress?</p>
+                <p><strong>Patriarchy is annoying na? 😛</strong></p>
+                <p>What use is a teddy if you can't beat tf outta him? Hit me with your best gaalis. I can take it.</p>
+                <textarea id="vent-box" placeholder="Type your frustration here..."></textarea>
+                <button class="pink-btn destruct" onclick="obliterate()">OBLITERATE 💥</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-5">
+            <div class="glass-card">
+                <h2>Game #2: The Reveal</h2>
+                <p>Making myself presentable for you... ✨</p>
+                <div class="slider-container">
+                    <div class="img-stack">
+                        <img src="pic2.jpg" class="base-img">
+                        <img src="pic6.jpg" class="overlay-img" id="clean-img">
+                    </div>
+                    <input type="range" min="0" max="100" value="0" class="slider" id="shave-slider">
+                </div>
+                <button class="pink-btn" id="next-5" style="display:none" onclick="attemptNext(6)">Much Better ➡️</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-6">
+            <div class="glass-card">
+                <h2>Game #3: Aim</h2>
+                <p>I can be annoying. It's a slingshot game... aim at me!</p>
+                <p>Choose your ammo:</p>
+                <div class="weapon-grid">
+                    <div class="weapon-card" onclick="selectWeapon('🥚')">
+                        <div class="w-icon">🥚</div>
+                        <span>Egg</span>
+                    </div>
+                    <div class="weapon-card" onclick="selectWeapon('🍅')">
+                        <div class="w-icon">🍅</div>
+                        <span>Tomato</span>
+                    </div>
+                    <div class="weapon-card" onclick="selectWeapon('🩴')">
+                        <div class="w-icon">🩴</div>
+                        <span>Chappal</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-7">
+            <div id="slingshot-tutorial">
+                <div class="giant-icon">🎯</div>
+                <h2>How to Play</h2>
+                <p style="margin:20px 0;">1. Drag the ammo <strong>DOWN</strong> ⬇️<br>2. Aim at my face<br>3. Release to fire!</p>
+                <button class="pink-btn" onclick="startSlingshotGameplay()">Got it! 😈</button>
+            </div>
+
+            <div class="game-ui-layer">
+                <div class="score-board">Hits: <span id="score">0</span> / 1</div>
+                <div class="game-header">Bet you can't hit me 😝</div>
+                <div class="drag-hint-box">
+                    <div class="drag-hint">⬇️ DRAG DOWN HERE TO FIRE! ⬇️</div>
+                </div>
+            </div>
+            
+            <div id="game-canvas">
+                <div id="target-area">
+                    <div id="moving-target">
+                        <img src="pic3.jpg">
+                    </div>
+                </div>
+
+                <div class="slingshot-area" id="slingshot-zone">
+                    <div class="sling-line"></div>
+                    <div class="ammo-ball" id="current-ammo">🥚</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-8">
+            <div class="glass-card full-game-card">
+                <div>
+                    <h2>Game #4: Manipulation</h2>
+                    <p class="small-text">Tap the falling emojis to catch them! 👇</p>
+                    <div id="kiss-score" style="font-weight:bold; font-size:1.5rem; color:var(--primary);">0 / 10</div>
+                </div>
+                
+                <div id="kiss-area"></div>
+                
+                <button class="pink-btn" onclick="startEmojiGame()" style="position:relative; z-index:200;">Start Game 🌸</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-9">
+            <div class="glass-card">
+                <h2>Game #5: The Effort</h2>
+                <p>I'll try really hard to make you mine... But how hard?</p>
+                <p>Fill this meter by clicking as fast as you can!</p>
+                <div class="heart-container">
+                    <i class="fas fa-heart" id="fill-heart"></i>
+                </div>
+                <div class="meter-bar"><div id="love-progress"></div></div>
+                <button class="pink-btn" onclick="spamLove()">HARDER! ❤️</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-10">
+            <div class="glass-card">
+                <h2>Final Safety Check</h2>
+                <p>Choose the safe door.</p>
+                <div class="door-container">
+                    <div class="door" onclick="triggerTrap()">🚪 Door A</div>
+                    <div class="door" onclick="triggerTrap()">🚪 Door B</div>
+                </div>
+            </div>
+        </section>
+        
+        <section class="page" id="page-trap">
+             <div class="glass-card full-height-card">
+                <h1>YOU FELL FOR IT! 😱</h1>
+                <div class="smart-photo-frame">
+                    <img src="pic10.jpg" alt="Trap">
+                </div>
+                <p>I told you I'm a thirst trap.</p>
+                <button class="pink-btn" onclick="attemptNext(11)">Okay move on 🙄</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-11">
+            <div class="glass-card">
+                <h2>The Grand Prize 🏆</h2>
+                <p>I'll try hard to make you go 😱😱😱</p>
+                <div class="scratch-container">
+                    <img src="pic7.jpg" class="secret-img">
+                    <canvas id="scratch-canvas"></canvas>
+                    <div class="scratch-hint">
+                        <i class="fas fa-hand-sparkles"></i>
+                        <span>Rub to Reveal</span>
+                    </div>
+                </div>
+                <button class="pink-btn" onclick="attemptNext(12)">Final Note ❤️</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-12">
+            <div class="glass-card no-scroll-card">
+                <p style="font-weight:bold; margin-top:10px;">Me waiting for the time when you'll be mine! 👇</p>
+                <div class="smart-photo-frame">
+                    <img src="pic8.jpg" alt="Us">
+                </div>
+                
+                <div class="letter-content">
+                    <p class="handwritten">"My Jyotish told me about an Egyptian Goddess... but looking at you, I think he meant you. Happy Teddy Day."</p>
+                    <p class="signature">- Your Human Teddy</p>
+                </div>
+                <button class="pink-btn small-btn" onclick="attemptNext(13)">One last thing...</button>
+            </div>
+        </section>
+
+        <section class="page" id="page-13">
+             <div class="glass-card">
+                <div class="giant-icon">✨</div>
+                <h1 class="cursive-title">Happy Teddy Day!</h1>
+                <p>This was all just light fun...</p>
+                <p><strong>You're the real pretty one.</strong></p>
+                <p>I'm always swooning for you! ❤️</p>
+                <div class="smart-photo-frame" style="max-height: 250px;">
+                    <img src="teddy.jpg" alt="Teddy">
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        const state = {
+            weapon: '🥚',
+            musicStarted: false,
+            pendingPage: null,
+            slingshot: { dodges: 0, maxDodges: 5, active: false },
+            loveScore: 0,
+            emojiScore: 0
+        };
+
+        const sounds = {
+            bg: document.getElementById('bg-music'),
+            siren: document.getElementById('siren-sound')
+        };
+
+        // --- NAVIGATION & WARNING SYSTEM ---
+        function attemptNext(n, customWarning = null) {
+            // Warnings ONLY on: Intro(1->2) and Trap(10->Trap)
+            // REMOVED 12 from warning list
+            const needsWarning = [2, 'trap'].includes(n) || (typeof n === 'string' && n.includes('trap'));
+            
+            if (needsWarning) {
+                state.pendingPage = n;
+                document.getElementById('simp-warning').classList.remove('hidden');
+                document.getElementById('simp-text').innerText = customWarning || "Warning: Extreme thirst trap ahead. Are you composed?";
+            } else {
+                nextPage(n);
+            }
+        }
+
+        function confirmSimp() {
+            document.getElementById('simp-warning').classList.add('hidden');
+            if (state.pendingPage) {
+                nextPage(state.pendingPage);
+                state.pendingPage = null;
+            }
+        }
+
+        function nextPage(n) {
+            if (!state.musicStarted && n !== 1) {
+                sounds.bg.volume = 0.4;
+                sounds.bg.play().catch(() => {});
+                state.musicStarted = true;
+            }
+
+            const current = document.querySelector('.page.active');
+            if (current) current.classList.remove('active');
+
+            let nextId = `page-${n}`;
+            const next = document.getElementById(nextId);
+            if (next) next.classList.add('active');
+
+            // Init specific logic based on page
+            if (n === 5) initSlider();
+            if (n === 7) initSlingshot(); // Just init, don't start
+            if (n === 4) obliterateInit(); 
+            if (n === 11) initScratchCard(); 
+        }
+
+        // --- PAGE 1 FLIP ---
+        function flipCard() {
+            const card = document.getElementById('intro-card');
+            card.classList.add('flipped');
+            if (!state.musicStarted) {
+                sounds.bg.volume = 0.4;
+                sounds.bg.play().catch(() => {});
+                state.musicStarted = true;
+            }
+        }
+
+        // --- MODALS ---
+        function showBubble(text, callback) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-text').innerText = text;
+            modal.classList.remove('hidden');
+            const btn = modal.querySelector('button');
+            btn.onclick = () => {
+                modal.classList.add('hidden');
+                if (callback) callback();
+            };
+        }
+        function closeModal() { document.getElementById('custom-modal').classList.add('hidden'); }
+
+        // --- POLICE ---
+        function triggerPolice() {
+            nextPage(3);
+            sounds.siren.currentTime = 0;
+            sounds.siren.play();
+            document.getElementById('police-lights').classList.add('police-active');
+            setTimeout(() => {
+                document.getElementById('police-lights').classList.remove('police-active');
+                sounds.siren.pause();
+                nextPage(4); 
+            }, 4500); 
+        }
+
+        // --- GAME: RAGE / VENT (Page 4) ---
+        function obliterateInit() { document.getElementById('vent-box').value = ""; }
+        function obliterate() {
+            const val = document.getElementById('vent-box').value;
+            if(val.length < 1) { showBubble("Type something first!"); return; }
+            
+            document.body.classList.add('shake-screen'); 
+            if(navigator.vibrate) navigator.vibrate(200);
+            
+            setTimeout(() => {
+                 document.body.classList.remove('shake-screen');
+                 nextPage(5);
+            }, 1000);
+        }
+
+        // --- GAME: SLIDER (Page 5) ---
+        function initSlider() {
+            const slider = document.getElementById('shave-slider');
+            const img = document.getElementById('clean-img');
+            const nextBtn = document.getElementById('next-5');
+            
+            slider.addEventListener('input', (e) => {
+                img.style.opacity = e.target.value / 100;
+                if (e.target.value > 90) nextBtn.style.display = 'block';
+            });
+        }
+
+        // --- GAME: WEAPON SELECT (Page 6) ---
+        function selectWeapon(w) {
+            state.weapon = w;
+            setTimeout(() => nextPage(7), 300);
+        }
+
+        // --- GAME: SLINGSHOT (Page 7) ---
+        function startSlingshotGameplay() {
+            document.getElementById('slingshot-tutorial').style.display = 'none';
+        }
+
+        function initSlingshot() {
+            const ammo = document.getElementById('current-ammo');
+            const target = document.getElementById('moving-target');
+            const zone = document.getElementById('target-area');
+            state.slingshot.dodges = 0;
+            ammo.innerText = state.weapon;
+            
+            // Ensure tutorial is visible
+            document.getElementById('slingshot-tutorial').style.display = 'flex';
+
+            let startX = 0, startY = 0;
+
+            const start = (e) => {
+                const t = e.touches ? e.touches[0] : e;
+                startX = t.clientX;
+                startY = t.clientY;
+                ammo.style.transition = 'none';
+            };
+
+            const move = (e) => {
+                if(!startY) return;
+                e.preventDefault(); 
+                const t = e.touches ? e.touches[0] : e;
+                const dy = t.clientY - startY;
+                const dx = t.clientX - startX;
+                
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const max = 100;
+                const angle = Math.atan2(dy, dx);
+                const force = Math.min(dist, max);
+                
+                // Only allow downward drag
+                if (dy > 0) { 
+                    const tx = Math.cos(angle) * force;
+                    const ty = Math.sin(angle) * force;
+                    ammo.style.transform = `translate(${tx}px, ${ty}px) translateX(-50%)`;
+                }
+            };
+
+            const end = (e) => {
+                if(!startY) return;
+                const t = e.changedTouches ? e.changedTouches[0] : e;
+                const dy = t.clientY - startY;
+                const dx = t.clientX - startX;
+                ammo.style.transform = 'translateX(-50%)'; 
+                startY = 0;
+
+                if (dy > 40) fire(dx, dy);
+            };
+
+            ammo.addEventListener('mousedown', start);
+            ammo.addEventListener('touchstart', start);
+            document.addEventListener('mousemove', move);
+            document.addEventListener('touchmove', move, {passive: false});
+            document.addEventListener('mouseup', end);
+            document.addEventListener('touchend', end);
+
+            function fire(dx, dy) {
+                const proj = document.createElement('div');
+                proj.className = 'projectile';
+                proj.innerText = state.weapon;
+                const rect = ammo.getBoundingClientRect();
+                proj.style.left = rect.left + 'px';
+                proj.style.top = rect.top + 'px';
+                document.body.appendChild(proj);
+
+                let x = rect.left;
+                let y = rect.top;
+                let vx = -dx * 0.15;
+                let vy = -dy * 0.15;
+
+                function loop() {
+                    x += vx; y += vy; vy += 0.5; 
+                    proj.style.left = x + 'px';
+                    proj.style.top = y + 'px';
+
+                    const tRect = target.getBoundingClientRect();
+                    
+                    if (x > tRect.left && x < tRect.right && y > tRect.top && y < tRect.bottom) {
+                        
+                        if (state.slingshot.dodges < 5) {
+                            state.slingshot.dodges++;
+                            target.style.transition = 'none';
+                            teleportTarget();
+                            setTimeout(() => target.style.transition = 'all 0.2s ease-out', 50);
+                            
+                            showBubble(["Too slow!", "Missed me!", "Try harder!", "Nope!", "Almost!"][state.slingshot.dodges-1]);
+                            proj.remove();
+                            return;
+                        } else {
+                            proj.remove();
+                            document.getElementById('score').innerText = "1";
+                            target.innerHTML = "💥";
+                            setTimeout(() => {
+                                showBubble("Okay okay, you win! Access Granted.", () => {
+                                    nextPage(8);
+                                });
+                            }, 500);
+                            return;
+                        }
+                    }
+
+                    if (y > window.innerHeight || x < 0 || x > window.innerWidth) {
+                        proj.remove();
+                    } else {
+                        requestAnimationFrame(loop);
+                    }
+                }
+                requestAnimationFrame(loop);
+            }
+
+            function teleportTarget() {
+                const maxX = zone.offsetWidth - 100;
+                const maxY = zone.offsetHeight - 100;
+                const newX = Math.random() * maxX;
+                const newY = Math.random() * maxY;
+                target.style.left = newX + "px";
+                target.style.top = newY + "px";
+                target.style.transform = "none";
+            }
+        }
+
+        // --- GAME: EMOJI CATCHER (Page 8) ---
+        function startEmojiGame() {
+            const area = document.getElementById('kiss-area');
+            const btn = document.querySelector('#page-8 button');
+            btn.style.display = 'none'; // Hide start button
+            
+            state.emojiScore = 0;
+            document.getElementById('kiss-score').innerText = "0 / 10";
+            
+            const emojis = ['🥺', '🌸', '🍫', '🦋', '✨'];
+
+            // Faster Spawn Rate (300ms)
+            let spawner = setInterval(() => {
+                if(state.emojiScore >= 10) {
+                    clearInterval(spawner);
+                    showBubble("Good choice! I'll spam these now 😜", () => nextPage(9));
+                    return;
+                }
+                
+                // Spawn 2 at a time for chaos
+                for(let i=0; i<2; i++) {
+                    const k = document.createElement('div');
+                    k.className = 'falling-item';
+                    k.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                    k.style.left = Math.random() * 90 + "%"; 
+                    k.style.top = "-60px";
+                    
+                    k.onclick = () => {
+                        state.emojiScore++;
+                        document.getElementById('kiss-score').innerText = state.emojiScore + " / 10";
+                        k.remove();
+                        if(navigator.vibrate) navigator.vibrate(50);
+                    };
+                    
+                    area.appendChild(k);
+                    setTimeout(() => k.remove(), 2500);
+                }
+            }, 300);
+        }
+
+        // --- GAME: SIMP METER (Page 9) ---
+        function spamLove() {
+            const bar = document.getElementById('love-progress');
+            const heart = document.getElementById('fill-heart');
+            
+            state.loveScore += 5;
+            if (state.loveScore > 100) state.loveScore = 100;
+            
+            bar.style.width = state.loveScore + "%";
+            
+            heart.style.transform = `scale(${1 + state.loveScore/200})`;
+            heart.style.color = `rgb(255, ${200 - state.loveScore}, ${213 - state.loveScore})`;
+
+            if (state.loveScore >= 100) {
+                setTimeout(() => {
+                    // CHANGED TEXT
+                    showBubble("Okay ma'am you win!", () => nextPage(10));
+                }, 300);
+            }
+        }
+
+        // Decay love score
+        setInterval(() => {
+            if (document.getElementById('page-9').classList.contains('active')) {
+                if (state.loveScore > 0) {
+                    state.loveScore -= 1;
+                    document.getElementById('love-progress').style.width = state.loveScore + "%";
+                }
+            }
+        }, 100);
+
+        // --- TRAP DOOR (Page 10) ---
+        function triggerTrap() {
+            attemptNext('trap', 'Wait... Are you SURE about this door?');
+        }
+
+        // --- SCRATCH CARD (Page 11) ---
+        function initScratchCard() {
+            const canvas = document.getElementById('scratch-canvas');
+            const ctx = canvas.getContext('2d');
+            const parent = canvas.parentElement;
+            canvas.width = parent.offsetWidth;
+            canvas.height = parent.offsetHeight;
+
+            ctx.fillStyle = "#ffc0cb"; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.font = "20px Nunito";
+            ctx.fillStyle = "#d63384";
+            ctx.textAlign = "center";
+            ctx.fillText("Rub here...", canvas.width/2, canvas.height/2);
+
+            let isDrawing = false;
+            function scratch(e) {
+                if(!isDrawing) return;
+                const rect = canvas.getBoundingClientRect();
+                const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+                const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.arc(x, y, 30, 0, Math.PI * 2);
+                ctx.fill();
+                document.querySelector('.scratch-hint').style.opacity = '0';
+            }
+            canvas.addEventListener('mousedown', () => isDrawing = true);
+            canvas.addEventListener('mouseup', () => isDrawing = false);
+            canvas.addEventListener('mousemove', scratch);
+            canvas.addEventListener('touchstart', () => isDrawing = true);
+            canvas.addEventListener('touchend', () => isDrawing = false);
+            canvas.addEventListener('touchmove', scratch);
+        }
+
+        // --- PARTICLES ---
+        function particles() {
+            const container = document.getElementById('particles-container');
+            const emojis = ['❤️', '✨', '🌸', '🧸'];
+            setInterval(() => {
+                const p = document.createElement('div');
+                p.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                p.style.cssText = `position:fixed; left:${Math.random()*100}vw; bottom:-20px; font-size:${Math.random()*20+15}px; transition:4s linear; opacity:0.7; pointer-events:none;`;
+                container.appendChild(p);
+                setTimeout(() => { p.style.transform = `translateY(-110vh)`; p.style.opacity = 0; }, 50);
+                setTimeout(() => p.remove(), 4000);
+            }, 500);
+        }
+        particles();
+
+    </script>
+</body>
+</html>
